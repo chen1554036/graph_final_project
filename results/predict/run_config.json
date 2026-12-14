@@ -1,0 +1,102 @@
+{
+  "seed": 0,
+  "alphas": [
+    0.1,
+    1.0,
+    10.0,
+    100.0,
+    1000.0
+  ],
+  "targets": [
+    "best_and_reduction_pct",
+    "median_and_reduction_pct"
+  ],
+  "n_perm": 1000,
+  "feature_groups": {
+    "size": [
+      "n_nodes",
+      "n_edges",
+      "n_pi",
+      "n_po",
+      "n_and",
+      "io_ratio"
+    ],
+    "path": [
+      "depth",
+      "depth_over_log2_and",
+      "mean_and_level",
+      "mean_po_level",
+      "std_po_level",
+      "max_level_width_ratio"
+    ],
+    "degree": [
+      "mean_fanout",
+      "std_fanout",
+      "max_fanout",
+      "max_fanout_ratio",
+      "multi_fanout_ratio",
+      "pi_mean_fanout"
+    ],
+    "inversion": [
+      "inv_edge_ratio",
+      "and_0inv_ratio",
+      "and_1inv_ratio",
+      "and_2inv_ratio",
+      "po_inv_ratio"
+    ],
+    "subgraph": [
+      "reconv2_ratio"
+    ],
+    "all": [
+      "n_nodes",
+      "n_edges",
+      "n_pi",
+      "n_po",
+      "n_and",
+      "io_ratio",
+      "depth",
+      "depth_over_log2_and",
+      "mean_and_level",
+      "mean_po_level",
+      "std_po_level",
+      "max_level_width_ratio",
+      "mean_fanout",
+      "std_fanout",
+      "max_fanout",
+      "max_fanout_ratio",
+      "multi_fanout_ratio",
+      "pi_mean_fanout",
+      "inv_edge_ratio",
+      "and_0inv_ratio",
+      "and_1inv_ratio",
+      "and_2inv_ratio",
+      "po_inv_ratio",
+      "reconv2_ratio"
+    ]
+  },
+  "log_cols": [
+    "n_nodes",
+    "n_edges",
+    "n_pi",
+    "n_po",
+    "n_and",
+    "depth",
+    "depth_over_log2_and",
+    "mean_and_level",
+    "mean_po_level",
+    "std_po_level",
+    "std_fanout",
+    "max_fanout"
+  ],
+  "set2_test": [
+    "aes_secworks",
+    "aes_xcrypt",
+    "bp_be",
+    "ethernet",
+    "jpeg",
+    "picosoc",
+    "tinyRocket",
+    "vga_lcd",
+    "wb_conmax"
+  ]
+}

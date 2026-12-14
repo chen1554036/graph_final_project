@@ -1,0 +1,7 @@
+feature_group,n_features,mantel_rho,perm_p_one_sided
+size,6,-0.117,0.06679
+path,6,-0.02876,0.3575
+degree,6,-0.007463,0.4579
+inversion,5,-0.2404,0.011
+subgraph,1,-0.05531,0.2675
+all,24,-0.1179,0.09958

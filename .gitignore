@@ -1,0 +1,21 @@
+# Python caches and environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+.pytest_cache/
+*.log
+.DS_Store
+
+# Drafts
+Untitled.ipynb
+
+# Course-internal documents (course repository is private)
+final_project.pdf
+COURSE_README.md
+docs/
+
+# Submitted to the course platform, not to GitHub (contains student IDs)
+members.txt
+url.txt

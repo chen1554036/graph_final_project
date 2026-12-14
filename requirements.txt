@@ -1,0 +1,8 @@
+# Read graph tensors, fixed split tables, and calculate MSE.
+torch>=2.5
+pandas>=2.0
+numpy>=1.26
+# Project analysis and figures.
+scipy>=1.11
+networkx>=3.0
+matplotlib>=3.8

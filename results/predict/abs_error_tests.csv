@@ -1,0 +1,12 @@
+method,vs,wins,losses,mean_abs_err_diff,wilcoxon_p
+ridge[size],mean,17,10,-1.37,0.2291
+ridge[path],mean,19,8,-2.239,0.03853
+ridge[path],ridge[size],13,14,-0.8692,0.5619
+ridge[degree],mean,16,11,0.2124,0.2198
+ridge[degree],ridge[size],9,18,1.582,0.1482
+ridge[inversion],mean,16,11,0.2176,0.8966
+ridge[inversion],ridge[size],10,17,1.587,0.1624
+ridge[subgraph],mean,16,11,1.159,0.3361
+ridge[subgraph],ridge[size],9,18,2.529,0.04356
+ridge[all],mean,19,8,-0.7101,0.1414
+ridge[all],ridge[size],10,17,0.6595,0.3242
