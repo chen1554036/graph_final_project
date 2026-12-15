@@ -140,8 +140,3 @@ python visualize_results.py --all                          # 27 個電路比較
 
 本專題使用 Claude Code（Claude Opus 5.5）協助解讀資料、撰寫分析程式、設計實驗與統計檢定，以及撰寫文件。使用範圍、提示方式與查核方式詳見 [RESEARCH_LOG.md](RESEARCH_LOG.md) 第 13 節。
 
-## 成員分工
-
-| 成員 | 負責 |
-|---|---|
-| （待填） | |
