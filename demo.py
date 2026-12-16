@@ -38,7 +38,7 @@ def main():
     a = ap.parse_args()
 
     t0 = time.time()
-    designs, X, ands, score, better, init_and = R.load()
+    designs, X, ands, score, better, init_and, potential = R.load()
     feats = R.pd.read_csv(R.ROOT / "results/graph_features.csv", index_col="design")
     if a.list or not a.design:
         print("circuits:", ", ".join(designs))
@@ -64,8 +64,8 @@ def main():
         print(f"    {d:14s} distance {dist[d]:.2f}")
 
     rows = []
-    for m in ["global", f"knn[{a.group}]", f"kernel[{a.group}]", "oracle-knn"]:
-        s, info = R.method_scores(m, X, score, train, test, better=better)
+    for m in ["global", f"knn[{a.group}]", "gate[path]", f"kernel[{a.group}]", "oracle-knn"]:
+        s, info = R.method_scores(m, X, score, train, test, better=better, potential=potential)
         pick = int(np.argsort(s, kind="stable")[0])
         rows.append((m, pick, info))
     rng = np.random.default_rng(R.SEED)
@@ -78,6 +78,8 @@ def main():
                 "oracle-knn": "cheats: uses this circuit's answers (upper bound)"}.get(m, "")
         if m.startswith("kernel"):
             note = f"nested CV chose {info[0]}" + (" (= global)" if info[0] == "c=inf" else "")
+        if m == "gate[path]":
+            note = info[0]
         print(f"  {m:20s} {pick:6d} {col[pick]:10,.0f} {better[test].iat[pick]:14.1%}  {note}")
 
     best = int(np.argmin(col))

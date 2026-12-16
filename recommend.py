@@ -30,6 +30,13 @@ Hybrid (graph-kernel), added after the first round showed kNN and global are com
   c chosen by an inner leave-one-out over the TRAINING circuits only (nested CV); ties go to
   the larger c (closer to global). The test circuit never influences the choice of c.
 
+Potential gate (gate[path]), added so a flat circuit is not handed a neighbour's recipe
+  Predict best AND reduction (%) with the same path-feature ridge as predict_potential.py,
+  fit on the training circuits only. If that prediction is under LOW_POTENTIAL_PCT (5),
+  the circuit is treated as barely optimisable and the global recipe scores are used.
+  Otherwise scores come from knn[all]. The 5-point cutoff is fixed in advance; it is not
+  chosen from the recommendation scores. The test circuit's true reduction is never used.
+
 Evaluation
   Leave-one-circuit-out over the 27 circuits (main), and the course set2 split
   (train = set2 train + val circuits, test = the 9 set2 test circuits).
@@ -75,6 +82,7 @@ LOG_COLS = ["n_nodes", "n_edges", "n_pi", "n_po", "n_and", "depth", "depth_over_
 
 KERNEL_C_GRID = [0.25, 0.5, 1.0, 2.0, 4.0, np.inf]  # inf = uniform weights = global
 INNER_K = 1  # inner selection objective: pct@INNER_K
+LOW_POTENTIAL_PCT = 5.0  # predicted best AND reduction below this -> use global
 
 SET2_TEST = ["aes_secworks", "aes_xcrypt", "bp_be", "ethernet", "jpeg", "picosoc",
              "tinyRocket", "vga_lcd", "wb_conmax"]
@@ -92,7 +100,7 @@ def load():
     better = (ands.rank(method="min") - 1) / len(ands)
     X = feats[FEATURE_GROUPS["all"]].copy()
     X[LOG_COLS] = np.log(X[LOG_COLS])
-    return designs, X, ands, score, better, feats["init_and"]
+    return designs, X, ands, score, better, feats["init_and"], feats["best_and_reduction_pct"]
 
 
 # --------------------------------------------------------------------------- methods
@@ -141,8 +149,26 @@ def select_c(X, cols, score, better, train):
     return max(c for c, v in res.items() if v <= best + 1e-12), res
 
 
-def method_scores(name, X, score, train, test, k=K_NEIGHBOURS, better=None):
+def path_potential(X, potential, train, test):
+    """Ridge prediction of best AND reduction (%) from path features. Training circuits only."""
+    from predict_potential import choose_alpha, ridge_predict
+
+    cols = FEATURE_GROUPS["path"]
+    Xtr = X.loc[train, cols].to_numpy()
+    ytr = potential.loc[train].to_numpy(dtype=float)
+    Xte = X.loc[[test], cols].to_numpy()
+    alpha = choose_alpha(Xtr, ytr)
+    return float(ridge_predict(Xtr, ytr, Xte, alpha)[0]), alpha
+
+
+def method_scores(name, X, score, train, test, k=K_NEIGHBOURS, better=None, potential=None):
     """Recipe scores (lower = recommend first) for one test circuit, plus the neighbours used."""
+    if name == "gate[path]":
+        pred, alpha = path_potential(X, potential, train, test)
+        branch = "global" if pred < LOW_POTENTIAL_PCT else "knn[all]"
+        s, nn = method_scores(branch, X, score, train, test, k=k, better=better, potential=potential)
+        tag = f"{branch}(pred={pred:.1f}%,a={alpha:g})"
+        return s, [tag] if branch == "global" else [tag] + nn
     if name.startswith("kernel[") and name.endswith("]"):
         cols = FEATURE_GROUPS[name[7:-1]]
         c, _ = select_c(X, cols, score, better, train)
@@ -183,13 +209,13 @@ def random_expectation(test, ands, better, init_and, rng):
     return out
 
 
-def run_protocol(folds, methods, designs, X, ands, score, better, init_and, rng):
+def run_protocol(folds, methods, designs, X, ands, score, better, init_and, rng, potential):
     rows = []
     for test, train in folds:
         rows.append({"test": test, "method": "random",
                      **random_expectation(test, ands, better, init_and, rng), "neighbours": ""})
         for m in methods:
-            s, nn = method_scores(m, X, score, train, test, better=better)
+            s, nn = method_scores(m, X, score, train, test, better=better, potential=potential)
             rows.append({"test": test, "method": m, **evaluate(s, test, ands, better, init_and),
                          "neighbours": ";".join(nn) if m != "global" else "all"})
     return pd.DataFrame(rows)
@@ -247,10 +273,11 @@ def plots(loo, set2, mantel_df, fig_dir):
     import matplotlib.pyplot as plt
 
     order = ["random", "global", "knn[size]", "knn[path]", "knn[degree]", "knn[inversion]",
-             "knn[subgraph]", "knn[all]", "kernel[size]", "kernel[path]", "kernel[degree]",
+             "knn[subgraph]", "knn[all]", "gate[path]", "kernel[size]", "kernel[path]", "kernel[degree]",
              "kernel[inversion]", "kernel[subgraph]", "kernel[all]", "oracle-knn"]
     colors = {"random": "#bbbbbb", "global": "#8d99ae", "knn[size]": "#e9c46a",
-              "kernel[size]": "#e9c46a", "kernel[all]": "#e76f51", "oracle-knn": "#555555"}
+              "kernel[size]": "#e9c46a", "kernel[all]": "#e76f51", "gate[path]": "#1d3557",
+              "oracle-knn": "#555555"}
     for o in order:
         if o.startswith("kernel[") and o not in colors:
             colors[o] = "#f4a261"
@@ -297,7 +324,7 @@ def plots(loo, set2, mantel_df, fig_dir):
 
     # 3. budget curve (LOO)
     fig, ax = plt.subplots(figsize=(7, 5))
-    for m in ["random", "global", "knn[all]", "kernel[size]", "kernel[all]", "oracle-knn"]:
+    for m in ["random", "global", "knn[all]", "gate[path]", "kernel[size]", "kernel[all]", "oracle-knn"]:
         y = [loo[loo.method == m][f"regret@{K}"].mean() for K in BUDGETS]
         ax.plot(BUDGETS, y, marker="o", label=m, color=colors.get(m, "#2a9d8f"),
                 ls="--" if m == "oracle-knn" else "-")
@@ -322,20 +349,20 @@ def plots(loo, set2, mantel_df, fig_dir):
 
 def main():
     rng = np.random.default_rng(SEED)
-    designs, X, ands, score, better, init_and = load()
+    designs, X, ands, score, better, init_and, potential = load()
     out_dir = ROOT / "results/recommend"
     fig_dir = ROOT / "figures"
     out_dir.mkdir(parents=True, exist_ok=True)
     fig_dir.mkdir(exist_ok=True)
 
-    methods = (["global"] + [f"knn[{g}]" for g in FEATURE_GROUPS]
+    methods = (["global"] + [f"knn[{g}]" for g in FEATURE_GROUPS] + ["gate[path]"]
                + [f"kernel[{g}]" for g in FEATURE_GROUPS] + ["oracle-knn"])
 
     loo_folds = [(d, [x for x in designs if x != d]) for d in designs]
-    loo = run_protocol(loo_folds, methods, designs, X, ands, score, better, init_and, rng)
+    loo = run_protocol(loo_folds, methods, designs, X, ands, score, better, init_and, rng, potential)
     set2_train = [d for d in designs if d not in SET2_TEST]
     set2 = run_protocol([(d, set2_train) for d in SET2_TEST], methods, designs, X, ands,
-                        score, better, init_and, rng)
+                        score, better, init_and, rng, potential)
     mantel_df = mantel(X, score, designs, rng)
 
     loo.to_csv(out_dir / "per_circuit_loo.csv", index=False, float_format="%.5g")
@@ -359,6 +386,7 @@ def main():
         json.dump({"seed": SEED, "k_neighbours": K_NEIGHBOURS, "budgets": BUDGETS,
                    "n_random_draws": N_RANDOM_DRAWS, "n_perm": N_PERM,
                    "kernel_c_grid": [str(c) for c in KERNEL_C_GRID], "inner_k": INNER_K,
+                   "low_potential_pct": LOW_POTENTIAL_PCT,
                    "feature_groups": FEATURE_GROUPS, "log_cols": LOG_COLS,
                    "set2_test": SET2_TEST, "python": platform.python_version(),
                    "numpy": np.__version__, "pandas": pd.__version__}, f, indent=2)
