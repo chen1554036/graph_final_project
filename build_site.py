@@ -65,6 +65,7 @@ def main():
             "predpath": round(float(pp.at[d, "pred"]), 1),
             "global": round(float(row.at["global", "pct@1"]), 3),
             "knn": round(float(row.at["knn[all]", "pct@1"]), 3),
+            "gate": round(float(row.at["gate[path]", "pct@1"]), 3),
             "kernel": round(float(row.at["kernel[all]", "pct@1"]), 3),
             "oracle": round(float(row.at["oracle-knn", "pct@1"]), 3),
             "nn": row.at["knn[all]", "neighbours"].split(";"),

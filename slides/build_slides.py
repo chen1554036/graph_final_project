@@ -364,11 +364,12 @@ text(s, 6.15, 5.6, 6.3, 1.1, [[("注意：", {"bold": True, "color": PINKD}),
                                (f"共 120 個檢定，Benjamini–Hochberg 校正後最小 q = {corr.bh_q.min():.3f}，只能說「有傾向」。後面用留一預測檢驗。", {})]], 15)
 
 # 11 methods
-s = slide("方法：圖特徵 → 預測與推薦", notes="【講者 B｜1:00】RQ1 用 Ridge 線性迴歸，輸入某一類圖特徵，預測最好的流程能減少幾 %。RQ2 有兩種方法：kNN 找 3 個圖結構最像的電路，推薦它們平均排名最好的流程；圖核混合讓所有電路都投票，但越像的權重越大，參數 h 越大就越接近全域平均。所有參數都用巢狀交叉驗證，只在訓練電路裡選。")
+s = slide("方法：圖特徵 → 預測與推薦", notes="【講者 B｜1:00】RQ1 用 Ridge 線性迴歸，輸入某一類圖特徵，預測最好的流程能減少幾 %。RQ2 有三種做法：kNN 找 3 個圖結構最像的電路，推薦它們平均排名最好的流程；路徑閘門在預測縮小不到 5% 時改用全域平均，負值不另外截斷；圖核混合讓所有電路都投票，但越像的權重越大，參數 h 越大就越接近全域平均。混合方法的參數用巢狀交叉驗證，只在訓練電路裡選。")
 for i, (head, lines) in enumerate([
         ("RQ1：預測最佳化潛力", ["模型：Ridge 線性迴歸", "輸入：一類圖特徵（取 log、標準化）", "輸出：最好的流程能減少幾 % AND",
                            "正則化強度：巢狀交叉驗證選擇"]),
         ("RQ2：推薦合成流程", ["kNN：找 3 個圖結構最像的訓練電路，推薦它們平均排名最好的流程",
+                         "路徑閘門：路徑模型猜縮小不到 5%（含負值）就改用全域平均",
                          "圖核混合：所有訓練電路依相似度 exp(−d²/2h²) 加權投票",
                          "h → ∞ 時就等於全域平均；h 以巢狀交叉驗證選擇"])]):
     x = 0.6 + i * 6.25
@@ -432,17 +433,17 @@ image(s, ROOT / "figures/predict_scatter.png", 0.5, 1.4, 12.3, 4.9)
 text(s, 0.6, 6.45, 12, 0.4, "留一預測值 vs. 真實值，虛線為完美預測。本組自製。", 12, GREY)
 
 # 16 RQ2 result chart
-order = ["random", "global", "knn[size]", "knn[path]", "knn[inversion]", "knn[all]", "kernel[path]", "kernel[all]", "oracle-knn"]
-lab = {"random": "隨機", "global": "全域平均（基準）", "oracle-knn": "作弊上限"}
+order = ["random", "global", "knn[all]", "gate[path]", "kernel[path]", "kernel[all]", "oracle-knn"]
+lab = {"random": "隨機", "global": "全域平均（基準）", "gate[path]": "路徑閘門", "oracle-knn": "作弊上限"}
 names = [lab.get(m) or ("kNN·" if m.startswith("knn") else "混合·") + GROUP[m.split("[")[1][:-1]] for m in order]
-s = slide("結果二：圖相似度推薦沒有勝過全域平均", notes=f"【講者 C｜1:00】RQ2 的結果。指標是推薦的流程有多少比例的流程比它好，越低越好。隨機約 0.48；全域平均最好的流程只有 {G1:.2f}，是很強的基準。所有用圖相似度的方法都沒有顯著贏過它，kNN 全部特徵是 {K1:.2f}。就算作弊，用答案去挑鄰居，也只到 {rec_sum.at['oracle-knn','pct@1']:.2f}，代表這條路的天花板本來就不高。")
+s = slide("結果二：圖相似度推薦沒有勝過全域平均", notes=f"【講者 C｜1:00】RQ2 的結果。指標是推薦的流程有多少比例的流程比它好，越低越好。隨機約 0.48；全域平均最好的流程只有 {G1:.2f}，是很強的基準。kNN 全部特徵是 {K1:.2f}。路徑閘門在預測縮小不到 5% 時改用全域平均，留一是 {rec_sum.at['gate[path]','pct@1']:.3f}，{int(V1.at['gate[path]','wins'])} 勝 {int(V1.at['gate[path]','ties'])} 平 {int(V1.at['gate[path]','losses'])} 輸，p = {V1.at['gate[path]','wilcoxon_p']:.2f}，仍然沒有顯著贏過。負的預測不截成 0，因為它本來就低於 5%。就算作弊，用答案去挑鄰居，也只到 {rec_sum.at['oracle-knn','pct@1']:.2f}。")
 text(s, 0.6, 1.4, 7.5, 0.4, "只推薦 1 組時，比它好的流程比例（留一，越低越好）", 15, GREY)
 bar_chart(s, 0.5, 1.8, 7.6, 5.1, names, [round(rec_sum.at[m, "pct@1"], 3) for m in order], "0.000", [1], vmax=0.6, size=13)
 box(s, 8.5, 1.5, 4.2, 5.2, TINT)
 text(s, 8.8, 1.75, 3.7, 4.8, [
     [("全域平均很強：", {"bold": True}), (f"平均排在前 {100 * G1:.0f}%", {})],
     [("kNN 全部特徵：", {"bold": True}), (f"{V1.at['knn[all]', 'wins']} 勝 {V1.at['knn[all]', 'ties']} 平 {V1.at['knn[all]', 'losses']} 輸，p = {V1.at['knn[all]', 'wilcoxon_p']:.2f}", {})],
-    [("推薦 5 組時：", {"bold": True}), (f"kNN {rec_sum.at['knn[all]', 'pct@5']:.3f} 比全域 {rec_sum.at['global', 'pct@5']:.3f} 好，但不顯著", {})],
+    [("路徑閘門：", {"bold": True}), (f"{rec_sum.at['gate[path]', 'pct@1']:.3f}，{int(V1.at['gate[path]', 'wins'])} 勝 {int(V1.at['gate[path]', 'ties'])} 平 {int(V1.at['gate[path]', 'losses'])} 輸，p = {V1.at['gate[path]', 'wilcoxon_p']:.2f}", {})],
     [("作弊上限也只到 ", {"bold": True}), (f"{rec_sum.at['oracle-knn', 'pct@1']:.3f}", {"bold": True, "color": PINKD})],
 ], 16, bullet=True, space=12)
 

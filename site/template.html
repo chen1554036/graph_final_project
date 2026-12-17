@@ -94,7 +94,7 @@ footer{font-size:13px;color:var(--soft)}
       <p class="lead">電路的<strong>路徑結構</strong>能預測它<strong>能被最佳化多少</strong>；但用圖結構相似度來決定<strong>該用哪個合成流程</strong>，沒有勝過「所有電路平均最好的流程」。</p>
       <div class="figs">
         <div class="fig"><b id="k1"></b><span>路徑特徵預測最佳化潛力的排序相關（留一驗證）</span></div>
-        <div class="fig"><b class="hot" id="k2"></b><span>圖相似度推薦 vs. 全域基準：比推薦流程更好的流程比例（越低越好）</span></div>
+        <div class="fig"><b class="hot" id="k2"></b><span>路徑閘門 vs. 全域基準：比推薦流程更好的流程比例（越低越好）</span></div>
         <div class="fig"><b>27 × 1500</b><span>電路 × 合成流程，每組 20 個 ABC 操作</span></div>
       </div>
     </div>
@@ -166,7 +166,7 @@ footer{font-size:13px;color:var(--soft)}
       </div>
       <div>
         <h3>RQ2 推薦合成流程</h3>
-        <p><strong>kNN</strong>：用圖特徵距離找 3 個最像的訓練電路，推薦它們平均排名最好的流程。<strong>圖核混合</strong>：所有訓練電路依相似度 exp(−d²/2h²) 加權，h → ∞ 即退回全域平均；h 以巢狀交叉驗證選擇。</p>
+        <p><strong>kNN</strong>：用圖特徵距離找 3 個最像的訓練電路，推薦它們平均排名最好的流程。<strong>路徑閘門</strong>：用路徑特徵猜最多能縮小幾個百分點，不到 5（含負值，不截成 0）就改用全域平均，否則仍用 kNN。<strong>圖核混合</strong>：所有訓練電路依相似度 exp(−d²/2h²) 加權，h → ∞ 即退回全域平均；h 以巢狀交叉驗證選擇。</p>
         <p><strong>指標</strong>：推薦的流程在該電路 1500 組中，有多少比例比它好（0 = 選到最好）。逐電路與基準做 Wilcoxon 成對檢定。</p>
       </div>
       <div>
@@ -261,6 +261,7 @@ footer{font-size:13px;color:var(--soft)}
       <tbody>
         <tr><td><strong>kNN 平均輸給全域基準</strong></td><td>只平均 3 個鄰居雜訊大；全域平均 26 個電路很穩定</td><td>逐電路比較：互補但失手更多</td></tr>
         <tr><td><strong>圖核混合退回全域基準</strong></td><td>連在訓練資料內部，圖相似度都無法穩定帶來好處</td><td>「全部特徵」27 次中有 15 次選 h = ∞</td></tr>
+        <tr><td><strong>路徑閘門幾乎沒有改變推薦</strong></td><td>多數電路的預測縮小都超過 5 個百分點；負的預測只是一併走全域平均</td><td>留一只換到 vga_lcd 與 ethernet；0.183 對全域 0.140，p = 0.29</td></tr>
         <tr><td><strong>結構最像，偏好卻不同</strong></td><td>全域統計量抓不到合成操作作用的局部結構</td><td>aes 最像 aes_xcrypt，借它的流程從 0.15 變差到 0.53</td></tr>
         <tr><td><strong>連作弊上限都只小勝</strong></td><td>「借鄰居的整組流程」這條路天花板本來就低</td><td>0.140 → 0.089，Wilcoxon p = 0.22</td></tr>
         <tr><td><strong>全部特徵不如只用路徑</strong></td><td>27 個樣本配 24 個特徵，無關特徵稀釋訊號</td><td>ρ 0.48 對 0.65</td></tr>
@@ -345,7 +346,7 @@ python build_site.py                 # 重新產生本網頁</pre>
 {
 const D = /*DATA*/null;
 const NAME = {"mean":"猜平均值","ridge[size]":"規模","ridge[path]":"路徑","ridge[degree]":"度數","ridge[inversion]":"反相","ridge[subgraph]":"子圖","ridge[all]":"全部特徵",
-  "random":"隨機","global":"全域平均（基準）","oracle-knn":"作弊上限","size":"規模","path":"路徑","degree":"度數","inversion":"反相","subgraph":"子圖","all":"全部特徵"};
+  "random":"隨機","global":"全域平均（基準）","gate[path]":"路徑閘門","oracle-knn":"作弊上限","size":"規模","path":"路徑","degree":"度數","inversion":"反相","subgraph":"子圖","all":"全部特徵"};
 const nm = m => NAME[m] || m.replace(/^knn\[(.+)\]$/, (_, g) => "kNN·" + NAME[g]).replace(/^kernel\[(.+)\]$/, (_, g) => "混合·" + NAME[g]);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $ = id => document.getElementById(id);
@@ -358,7 +359,7 @@ function bars(el, rows, max, fmt) {
 const rq1 = Object.fromEntries(D.rq1.map(r => [r.m, r]));
 const rq2 = Object.fromEntries(D.rq2.map(r => [r.m, r]));
 $("k1").textContent = "ρ = " + rq1["ridge[path]"].rho.toFixed(2);
-$("k2").textContent = rq2["knn[all]"].p1.toFixed(2) + " vs " + rq2["global"].p1.toFixed(2);
+$("k2").textContent = rq2["gate[path]"].p1.toFixed(2) + " vs " + rq2["global"].p1.toFixed(2);
 
 // AIG cone drawing
 const C = D.cone, svg = $("cone"), NS = "http://www.w3.org/2000/svg";
@@ -403,7 +404,7 @@ const T = D.rq1tests;
 $("rq1note").innerHTML = `路徑特徵的誤差<strong>顯著小於猜平均值</strong>（${T.path_mean.w} 勝 ${T.path_mean.l} 輸，Wilcoxon p = ${T.path_mean.p}），但與規模特徵的逐電路差異<strong>不顯著</strong>（${T.path_size.w} 勝 ${T.path_size.l} 輸，p = ${T.path_size.p}）。課程 set2 切分上路徑特徵同樣最好（ρ = ${rq1["ridge[path]"].s2}）。`;
 
 // RQ2
-const show = ["random", "global", "knn[size]", "knn[path]", "knn[inversion]", "knn[all]", "kernel[path]", "kernel[all]", "oracle-knn"];
+const show = ["random", "global", "knn[size]", "knn[path]", "knn[inversion]", "knn[all]", "gate[path]", "kernel[path]", "kernel[all]", "oracle-knn"];
 bars($("rq2bars"), show.map(m => ({label: nm(m), v: rq2[m].p1, w: rq2[m].w, hl: m === "global"})), .5, r => r.v.toFixed(3));
 bars($("mantel"), D.mantel.map(r => ({label: nm(r.g), v: r.rho, p: r.p, hl: r.p < .05})), .3, r => `${r.v.toFixed(2)}（p=${r.p.toFixed(3)}）`);
 
@@ -424,7 +425,7 @@ function demo() {
     ["最好的流程減少", c.best + "%"], ["路徑特徵預測", c.predpath + "%"]].map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
   const verdict = c.knn < c.global ? "圖相似度<em>有幫助</em>" : c.knn > c.global ? "圖相似度<em>反而變差</em>" : "兩者結果<em>相同</em>";
   $("dout").innerHTML = `${verdict}：kNN 推薦的流程有 ${pct(c.knn)} 的流程比它好，全域基準是 ${pct(c.global)}。`;
-  bars($("dbars"), [["全域平均（基準）", c.global], ["kNN·全部特徵", c.knn], ["混合·全部特徵", c.kernel], ["作弊上限", c.oracle]].map(([l, v]) => ({label: l, v, hl: l === "kNN·全部特徵"})), .65, r => pct(r.v));
+  bars($("dbars"), [["全域平均（基準）", c.global], ["kNN·全部特徵", c.knn], ["路徑閘門", c.gate], ["混合·全部特徵", c.kernel], ["作弊上限", c.oracle]].map(([l, v]) => ({label: l, v, hl: l === "路徑閘門"})), .65, r => pct(r.v));
   $("dnn").innerHTML = `圖結構最像的電路：<strong>${c.nn.map(esc).join("、")}</strong>。混合方法的巢狀交叉驗證選了 ${esc(c.kc.replace("c=inf", "h = ∞（等於全域平均）").replace(/^c=/, "c = "))}。`;
 }
 pick.addEventListener("change", demo);
