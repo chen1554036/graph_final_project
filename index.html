@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIG 圖結構研究</title>
+<meta name="claude:search" content="圖形理論期末專題的展示網頁，研究電路的 AIG 圖結構能否預測邏輯合成的最佳化潛力與推薦合成流程。深藍底色的長頁面，有電路扇入錐的圖、長條圖、逐電路比較與可選電路的互動示範。類似研究海報或專題成果頁。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;800&family=Noto+Sans+TC:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--bg2:#0e2f52;--ink:#fff;--soft:#c6d6e6;--sky:#8fd3ff;--pink:#ff5c8a;--line:rgba(143,211,255,.22)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hanken Grotesk","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(32px,5vw,72px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.band:nth-of-type(even){background:var(--bg2)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:300;font-size:clamp(34px,5.2vw,58px);line-height:1.05;margin:0 0 18px;letter-spacing:-.01em}
+h2{font-weight:300;font-size:clamp(28px,3.6vw,42px);line-height:1.1;margin:0 0 14px}
+h3{font-weight:600;font-size:19px;margin:28px 0 8px;color:var(--sky)}
+p,li{color:var(--soft);max-width:70ch}
+strong{color:var(--ink)}
+a{color:var(--sky)}
+.lead{font-size:clamp(17px,1.6vw,20px);color:var(--ink)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,56px);align-items:center;min-height:min(72vh,640px)}
+.kicker{color:var(--sky);font-size:15px;margin:0 0 10px}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:26px}
+.fig b{display:block;font-weight:300;font-size:clamp(30px,3.6vw,46px);line-height:1;color:var(--ink)}
+.fig b.hot{color:var(--pink)}
+.fig span{display:block;font-size:14px;color:var(--soft);margin-top:6px}
+#cone{width:100%;height:clamp(340px,52vh,520px);display:block}
+.cap{font-size:13px;color:var(--soft);margin-top:6px}
+nav.scroll{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;padding:6px max(5vw,16px);white-space:nowrap}
+nav.scroll a{flex:none;color:var(--soft);text-decoration:none;padding:10px 12px;border-radius:6px;font-size:15px}
+nav.scroll a:hover,nav.scroll a:focus-visible{color:var(--ink);background:var(--bg2);outline:none}
+@media(max-width:900px){nav.scroll{position:static}.hero{grid-template-columns:minmax(0,1fr);min-height:0}}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:clamp(16px,3vw,40px)}
+.verdict{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;margin-left:6px;vertical-align:2px}
+.yes{background:var(--sky);color:#0a2540}.part{background:#ffd27a;color:#0a2540}.no{background:var(--pink);color:#0a2540}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--sky);font-weight:600}
+td{color:var(--soft)}
+td strong{color:var(--ink)}
+.bars{display:grid;gap:8px;margin:14px 0}
+.bar{display:grid;grid-template-columns:minmax(90px,170px) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px}
+.bar .t{height:22px;background:rgba(143,211,255,.08);border-radius:3px;overflow:hidden}
+.bar .f{height:100%;background:var(--sky)}
+.bar.hl .f{background:var(--pink)}
+.bar.hl .n{color:var(--ink);font-weight:600}
+.bar .n{color:var(--soft);font-variant-numeric:tabular-nums}
+.dumb{display:grid;gap:4px;margin-top:12px}
+.drow{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;align-items:center;font-size:14px;color:var(--soft)}
+.track{position:relative;height:20px;border-left:1px solid var(--line)}
+.track i{position:absolute;top:9px;height:2px}
+.track b{position:absolute;top:4px;width:12px;height:12px;margin-left:-6px}
+.track b.g{background:#fff;border-radius:2px}
+.track b.k{background:var(--sky);border-radius:50%}
+.axis{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);margin-left:120px}
+.plate{background:#fff;border-radius:6px;padding:8px}
+.plate img{display:block;max-width:100%;height:auto}
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:20px;margin-top:18px}
+figure{margin:0}
+figcaption{font-size:13px;color:var(--soft);margin-top:6px}
+select,button{font:inherit;font-size:16px;min-height:44px;border-radius:6px;border:1px solid var(--sky);background:var(--bg);color:var(--ink);padding:0 14px}
+select:focus-visible,button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+button{cursor:pointer;background:var(--sky);color:#0a2540;font-weight:600;border:0}
+.demo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(16px,3vw,40px);margin-top:18px}
+@media(max-width:800px){.demo{grid-template-columns:minmax(0,1fr)}}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;font-size:15px}
+.kv dt{color:var(--soft)}.kv dd{margin:0;color:var(--ink);font-variant-numeric:tabular-nums}
+.out{font-size:clamp(20px,2.4vw,26px);font-weight:300;line-height:1.3;margin:14px 0}
+.out em{font-style:normal;color:var(--pink)}
+pre{background:#061a2e;border-radius:6px;padding:16px;font-size:14px;line-height:1.5;color:#e6f2fb}
+.codehead{display:flex;justify-content:space-between;align-items:center;margin-top:16px}
+.blank{color:#ffd27a}
+ol.refs li{margin-bottom:6px}
+footer{font-size:13px;color:var(--soft)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--sky)}.stack td:empty{display:none}.bar{grid-template-columns:minmax(70px,110px) minmax(0,1fr) auto}.drow{grid-template-columns:84px minmax(0,1fr)}.axis{margin-left:94px}.figs{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+
+/* Editorial report theme: warm paper, restrained colour, compact type. */
+:root{--bg:#f3efe6;--bg2:#e8e1d3;--ink:#17201d;--soft:#58615d;--sky:#1f685c;--pink:#b94a32;--line:rgba(23,32,29,.16)}
+body{background:var(--bg);color:var(--ink)}
+.band:nth-of-type(even){background:var(--bg2)}
+.lead{font-weight:400}
+.kicker{font-family:Georgia,"Times New Roman",serif;text-transform:uppercase;letter-spacing:.12em}
+h1,h2{font-family:Georgia,"Times New Roman",serif;letter-spacing:-.025em}
+h1{font-weight:600}
+h2{font-weight:600}
+h3{color:var(--sky);text-transform:none}
+p,li,td{color:var(--soft)}
+strong{color:var(--ink)}
+a{color:var(--sky)}
+nav.scroll{background:var(--ink);border:0}
+nav.scroll a{color:#d9ddd8}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:#29332f;color:#fff}
+.verdict{border-radius:2px}
+.yes{background:#1f685c;color:#fff}.part{background:#d8b66a;color:#17201d}.no{background:#b94a32;color:#fff}
+th{color:var(--sky)}
+.bar .t{background:rgba(23,32,29,.09)}
+.bar .f{background:var(--sky)}
+.bar.hl .f{background:var(--pink)}
+.plate{border:1px solid var(--line)}
+select,button{border:1px solid var(--ink);background:#fff;color:var(--ink);border-radius:2px}
+button{background:var(--ink);color:#fff}
+pre{background:#202825;color:#edf1ed;border-radius:2px}
+.blank{color:var(--pink)}
+.track b.g{background:var(--ink)}
+.track b.k{background:var(--sky)}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band">
+  <div class="wrap hero">
+    <div>
+      <p class="kicker">圖形理論期末專題｜OpenABC-D 電路圖與合成流程研究</p>
+      <h1>AIG 圖結構能告訴我們什麼？</h1>
+      <p class="lead">電路的<strong>路徑結構</strong>能預測它<strong>能被最佳化多少</strong>；但用圖結構相似度來決定<strong>該用哪個合成流程</strong>，沒有勝過「所有電路平均最好的流程」。</p>
+      <div class="figs">
+        <div class="fig"><b id="k1"></b><span>路徑特徵預測最佳化潛力的排序相關（留一驗證）</span></div>
+        <div class="fig"><b class="hot" id="k2"></b><span>圖相似度推薦 vs. 全域基準：比推薦流程更好的流程比例（越低越好）</span></div>
+        <div class="fig"><b>27 × 1500</b><span>電路 × 合成流程，每組 20 個 ABC 操作</span></div>
+      </div>
+    </div>
+    <figure>
+      <svg id="cone" role="img" aria-label="一個電路輸出的扇入錐，輸入在下、輸出在上，虛線為反相邊"></svg>
+      <figcaption id="conecap"></figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="scroll" aria-label="章節">
+  <a href="#q">研究問題</a><a href="#data">資料</a><a href="#method">方法與指標</a><a href="#exp">對照實驗</a><a href="#r1">結果一</a><a href="#r2">結果二</a><a href="#demo">操作示範</a><a href="#fail">失敗分析與限制</a><a href="#run">執行方式</a><a href="#team">分工與 AI 揭露</a><a href="#ref">參考文獻</a>
+</nav>
+
+<main>
+<section class="band" id="q">
+  <div class="wrap">
+    <h2>同一組流程，在不同電路上效果差十倍以上</h2>
+    <p>邏輯合成工具 ABC 會對電路的 AIG 套用一連串最佳化操作（rewrite、refactor、resub、balance）。OpenABC-D 對每個電路跑了 1500 組流程：<strong>mem_ctrl 的 AND 閘能減少 52%，vga_lcd 只能減少 2%</strong>。我們想知道，這些差異能不能從電路的圖結構看出來。</p>
+    <div class="cols">
+      <div>
+        <h3>RQ1：能預測一個沒看過的電路能被最佳化多少嗎？</h3>
+        <p><strong>H3</strong>：路徑特徵比規模特徵更能預測。<span class="verdict part">部分支持</span></p>
+        <h3>RQ2：能用圖結構相似的電路，推薦合成流程嗎？</h3>
+        <p><strong>H1</strong>：圖結構相近的電路，偏好相近的流程。<span class="verdict part">弱支持</span><br>
+        <strong>H2</strong>：路徑特徵最能找到偏好相近的電路。<span class="verdict no">不支持</span></p>
+      </div>
+      <div>
+        <h3>圖論依據</h3>
+        <p>AIG 是<strong>有向無環圖</strong>：頂點是輸入（PI）、雙輸入 AND 閘、輸出（PO），NOT 以<strong>反相邊</strong>表示。合成操作會改寫局部子圖、縮短路徑，所以圖的形狀可能決定能改進多少。我們從每張圖算出 24 個特徵：</p>
+        <div class="scroll"><table class="stack">
+          <thead><tr><th>類別</th><th>特徵</th><th>圖論概念</th></tr></thead>
+          <tbody>
+            <tr><td>規模</td><td>頂點數、邊數、AND 數</td><td>頂點、邊</td></tr>
+            <tr><td><strong>路徑</strong></td><td>最長路徑、輸出層數的平均與標準差、最寬一層佔比</td><td>DAG 最長路徑</td></tr>
+            <tr><td>度數</td><td>平均／最大扇出、多扇出頂點比例</td><td>出度</td></tr>
+            <tr><td>反相</td><td>反相邊比例、AND 的反相輸入組合</td><td>邊屬性</td></tr>
+            <tr><td>子圖</td><td>局部重收斂（兩條路徑在 2 層內會合）</td><td>子圖</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="data">
+  <div class="wrap">
+    <h2>27 個電路，最多能減少的 AND 閘從 2% 到 52%</h2>
+    <p>資料來自 OpenABC-D（Chowdhury 等，2021）：27 個開源硬體設計的初始 AIG，每個套用相同的 1500 組流程，記錄 AND 數、最長路徑、面積與延遲。課程提供的子集約 60 MB，不需要重跑 ABC。</p>
+    <div class="bars" id="databars"></div>
+    <p class="cap">每個電路在 1500 組流程中最好的 AND 減少比例。本組依 OpenABC-D 資料計算。</p>
+    <h3>資料前處理</h3>
+    <ul>
+      <li>27 張圖的節點編號本身就是拓撲順序；node_type 0／1／2 對應 PI／PO／AND，由扇入數 0／1／2 驗證。</li>
+      <li><strong>mem_ctrl 的初始 AND 數不一致</strong>：官方 origAIGNodesDict 為 16,307，初始圖中為 18,092。我們採用初始圖的值，因為流程是從這張圖開始執行的。其餘 26 個一致。</li>
+      <li>評估以「留一電路」為主（27 個輪流當沒看過的電路），課程的 set2 切分（9 個測試電路）作為對照。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="band" id="method">
+  <div class="wrap">
+    <h2>方法：從圖算特徵，再預測與推薦</h2>
+    <div class="cols">
+      <div>
+        <h3>RQ1 預測最佳化潛力</h3>
+        <p>Ridge 線性迴歸，輸入一類圖特徵（取 log、用訓練電路標準化），預測「最好的流程能減少幾 % AND」。正則化強度以<strong>巢狀交叉驗證</strong>只在訓練電路中選。</p>
+        <p><strong>指標</strong>：預測與真實值的 Spearman ρ（主要）、平均絕對誤差。<strong>顯著性</strong>：把答案打亂、重跑整個流程 1000 次的置換檢定。</p>
+      </div>
+      <div>
+        <h3>RQ2 推薦合成流程</h3>
+        <p><strong>kNN</strong>：用圖特徵距離找 3 個最像的訓練電路，推薦它們平均排名最好的流程。<strong>圖核混合</strong>：所有訓練電路依相似度 exp(−d²/2h²) 加權，h → ∞ 即退回全域平均；h 以巢狀交叉驗證選擇。</p>
+        <p><strong>指標</strong>：推薦的流程在該電路 1500 組中，有多少比例比它好（0 = 選到最好）。逐電路與基準做 Wilcoxon 成對檢定。</p>
+      </div>
+      <div>
+        <h3>比較基準</h3>
+        <p><strong>猜平均值</strong>、<strong>只用規模特徵</strong>（RQ1）；<strong>隨機</strong>、<strong>全域平均最好的流程</strong>（RQ2 主要基準）。另有<strong>作弊上限</strong>：用測試電路的答案挑鄰居，只用來看這類方法的天花板。</p>
+        <p><strong>防止資料洩漏</strong>：標準化與所有參數都只用訓練電路決定。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="exp">
+  <div class="wrap">
+    <h2>五組對照實驗</h2>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>實驗</th><th>改變什麼</th><th>固定什麼</th><th>驗證</th></tr></thead>
+      <tbody>
+        <tr><td><strong>A. 哪類特徵能預測潛力</strong></td><td>規模／路徑／度數／反相／子圖／全部</td><td>Ridge、巢狀交叉驗證、留一</td><td>H3</td></tr>
+        <tr><td><strong>B. 圖結構對推薦有沒有用</strong></td><td>圖相似度推薦 vs. 全域平均</td><td>訓練電路、指標、推薦數 K</td><td>H1</td></tr>
+        <tr><td><strong>C. 哪類特徵能找到相似電路</strong></td><td>五類特徵各自做 kNN 與圖核混合</td><td>k = 3、留一</td><td>H2</td></tr>
+        <tr><td><strong>D. 圖距離與偏好相似度</strong></td><td>各類特徵的電路間距離</td><td>流程偏好相似度（Spearman）</td><td>H1（Mantel 置換檢定）</td></tr>
+        <tr><td><strong>E. 預算與切分</strong></td><td>推薦 1、5、10、20 組；留一 vs. set2</td><td>方法</td><td>穩健性</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="band" id="r1">
+  <div class="wrap">
+    <h2 id="r1title"></h2>
+    <div class="cols">
+      <div>
+        <h3>排序相關（留一，越高越好）</h3>
+        <div class="bars" id="rq1rho"></div>
+        <p class="cap">反相、子圖模型被正則化壓到接近平均值，留一 ρ 有負偏差而無意義，未列出；猜平均值的 ρ 同理。置換檢定已涵蓋這個偏差。</p>
+      </div>
+      <div>
+        <h3>平均絕對誤差（百分點，越低越好）</h3>
+        <div class="bars" id="rq1mae"></div>
+        <p id="rq1note"></p>
+      </div>
+    </div>
+    <figure class="plate" style="margin-top:20px"><img src="figures/predict_scatter.png" alt="規模、路徑、全部特徵的預測值與真實值散佈圖" loading="lazy"></figure>
+    <p class="cap">留一預測值 vs. 真實值，虛線為完美預測。mem_ctrl（51.6%）所有模型都預測不到。本組自製。</p>
+  </div>
+</section>
+
+<section class="band" id="r2">
+  <div class="wrap">
+    <h2>結果二：圖相似度推薦沒有勝過全域平均</h2>
+    <div class="cols">
+      <div>
+        <h3>只推薦 1 組時，比它好的流程比例（留一，越低越好）</h3>
+        <div class="bars" id="rq2bars"></div>
+      </div>
+      <div>
+        <h3>H1：圖距離越近，偏好越像嗎？</h3>
+        <p>電路兩兩之間的圖特徵距離，與流程偏好相似度的 Spearman 相關，負值代表支持 H1（單尾置換檢定 5000 次）。</p>
+        <div class="bars" id="mantel"></div>
+        <p>只有<strong>反相特徵</strong>顯著；<strong>路徑特徵幾乎無關</strong>。能預測「改進多少」的特徵，不等於能預測「該用哪個流程」。</p>
+      </div>
+    </div>
+    <h3>逐電路：kNN（藍點）與全域基準（白方塊）</h3>
+    <p>藍線代表 kNN 比較好，粉紅線代表比較差。kNN 救回了全域基準失敗的電路，卻在其他電路失手更多。</p>
+    <div class="axis"><span>0（選到最好）</span><span>0.35</span><span>0.7</span></div>
+    <div class="dumb" id="dumb"></div>
+  </div>
+</section>
+
+<section class="band" id="demo">
+  <div class="wrap">
+    <h2>操作實驗：把一個電路當成沒看過的</h2>
+    <p>選參數後由伺服器使用訓練電路重新計算，不會洒漏測試電路答案。適合課堂現場操作與重現。</p>
+    <div class="cols">
+      <div>
+        <label for="pick">電路</label><br>
+        <select id="pick"></select>
+      </div>
+      <div>
+        <label for="group">特徵組</label><br>
+        <select id="group">
+          <option value="all">全部特徵</option>
+          <option value="size">規模</option>
+          <option value="path" selected>路徑</option>
+          <option value="degree">度數</option>
+          <option value="inversion">反相</option>
+          <option value="subgraph">子圖</option>
+        </select>
+      </div>
+      <div>
+        <label for="budget">推薦組數</label><br>
+        <select id="budget">
+          <option value="1">1 組</option>
+          <option value="5">5 組</option>
+          <option value="10">10 組</option>
+          <option value="20">20 組</option>
+        </select>
+      </div>
+    </div>
+    <p><button type="button" id="runExperiment">執行留一實驗</button> <span id="runStatus" class="cap"></span></p>
+    <div class="demo">
+      <dl class="kv" id="dfeat"></dl>
+      <div>
+        <p class="out" id="dout"></p>
+        <div class="bars" id="dbars"></div>
+        <p id="dnn"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="fail">
+  <div class="wrap">
+    <h2>失敗分析與限制</h2>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>現象</th><th>可能原因</th><th>證據</th></tr></thead>
+      <tbody>
+        <tr><td><strong>kNN 平均輸給全域基準</strong></td><td>只平均 3 個鄰居雜訊大；全域平均 26 個電路很穩定</td><td>逐電路比較：互補但失手更多</td></tr>
+        <tr><td><strong>圖核混合退回全域基準</strong></td><td>連在訓練資料內部，圖相似度都無法穩定帶來好處</td><td>「全部特徵」27 次中有 15 次選 h = ∞</td></tr>
+        <tr><td><strong>結構最像，偏好卻不同</strong></td><td>全域統計量抓不到合成操作作用的局部結構</td><td>aes 最像 aes_xcrypt，借它的流程從 0.15 變差到 0.53</td></tr>
+        <tr><td><strong>連作弊上限都只小勝</strong></td><td>「借鄰居的整組流程」這條路天花板本來就低</td><td>0.140 → 0.089，Wilcoxon p = 0.22</td></tr>
+        <tr><td><strong>全部特徵不如只用路徑</strong></td><td>27 個樣本配 24 個特徵，無關特徵稀釋訊號</td><td>ρ 0.48 對 0.65</td></tr>
+        <tr><td><strong>mem_ctrl 預測不到</strong></td><td>離群值，訓練資料沒有類似電路</td><td>真實 51.6%，預測約 15%</td></tr>
+      </tbody>
+    </table></div>
+    <h3>限制</h3>
+    <ul>
+      <li>只有 27 個電路，結論只限於這些電路；set2 只有 9 個測試電路，所有差異都不顯著。</li>
+      <li>探索階段做了 120 個相關檢定，多重比較校正後最小 q = 0.054；RQ1 的假設來自同一批資料，留一預測是檢驗而非獨立確認。</li>
+      <li>指標以 AND 數為主，面積與延遲只做了敏感度分析；只使用初始圖，未使用中間步驟的圖。</li>
+      <li>推薦結果以資料中已有的 1500 組答案查表評估，未以 ABC 重新執行驗證。</li>
+    </ul>
+    <h3>下一步</h3>
+    <p>改用局部子圖特徵（cut、k 層鄰域）或 GNN 學習圖表示；把推薦改成預測各操作的效果，而不是借用整組流程。</p>
+  </div>
+</section>
+
+<section class="band" id="run">
+  <div class="wrap">
+    <h2>執行方式</h2>
+    <p>Python 3.10 以上，不需要 GPU，隨機種子固定為 0。在乾淨複本中從頭重跑，結果與本頁數字逐位元組相同。</p>
+    <div class="codehead"><span class="cap">終端機指令</span><button type="button" id="copy">複製</button></div>
+    <pre id="code">python -m venv venv &amp;&amp; source venv/bin/activate
+pip install -r requirements.txt
+python dataset_tools/check_data.py   # 檢查資料完整
+python graph_features.py             # 圖特徵與相關性（約 1 秒）
+python predict_potential.py          # RQ1 預測實驗（約 1 分鐘）
+python recommend.py                  # RQ2 推薦實驗（約 75 秒）
+python demo.py fpu                   # 現場示範
+python build_site.py                 # 重新產生本網頁</pre>
+    <p>原始碼：<a href="https://github.com/chen1554036/graph_final_project" id="repo">GitHub 儲存庫</a>｜完整研究過程與失敗紀錄見儲存庫中的 <a href="RESEARCH_LOG.md">RESEARCH_LOG.md</a>。</p>
+    <div class="gallery">
+      <figure><div class="plate"><img src="figures/feature_correlation.png" alt="24 個圖特徵與 5 個合成效果的相關熱圖" loading="lazy"></div><figcaption>探索：圖特徵與合成效果的 Spearman 相關。本組自製。</figcaption></figure>
+      <figure><div class="plate"><img src="figures/recommend_budget.png" alt="推薦數量與遺憾值的折線圖" loading="lazy"></div><figcaption>推薦預算與遺憾值（與最佳流程的 AND 差距）。本組自製。</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="team">
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <h2>成員分工</h2>
+        <div class="scroll"><table>
+          <thead><tr><th>成員</th><th>負責</th></tr></thead>
+          <tbody>
+            <tr><td>許耀橙</td><td>M1554036；專案整合、資料處理與網頁展示</td></tr>
+            <tr><td>潘佑宗</td><td>M1454026；圖特徵與 RQ1 分析</td></tr>
+            <tr><td>梅祐銘</td><td>M1554011；RQ2 推薦與統計檢定</td></tr>
+            <tr><td>陳彥碩</td><td>M1554012；實驗重現、圖表與文件查核</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+      <div>
+        <h2>AI 使用揭露</h2>
+        <dl class="kv">
+          <dt>工具</dt><dd>Claude Code（Claude Opus 5.5）</dd>
+          <dt>使用範圍</dt><dd>解讀作業與資料格式、撰寫分析程式與本網頁、設計實驗與統計檢定、查閱 OpenABC 官方程式碼、撰寫文件</dd>
+          <dt>提示方式</dt><dd>中文對話逐步提問，過程完整記錄於 RESEARCH_LOG.md</dd>
+          <dt>查核方式</dt><dd>組員重跑分析與網站產生指令，核對圖表、CSV 數字與頁面內容一致，並確認能逐項解釋特徵、指標與限制</dd>
+          <dt>執行成本</dt><dd>不需 GPU；圖特徵約 1 秒，RQ1 約 1 分鐘，RQ2 約 75 秒（CPU 環境為準）</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="ref">
+  <div class="wrap">
+    <h2>參考文獻與來源</h2>
+    <ol class="refs">
+      <li>A. B. Chowdhury, B. Tan, R. Karri, S. Garg. “OpenABC-D: A Large-Scale Dataset for Machine Learning Guided Integrated Circuit Synthesis.” 2021. <a href="https://arxiv.org/abs/2110.11292">arXiv:2110.11292</a>；資料 DOI <a href="https://doi.org/10.5281/zenodo.6399454">10.5281/zenodo.6399454</a></li>
+      <li>OpenABC 官方程式碼，<a href="https://github.com/NYU-MLDA/OpenABC">github.com/NYU-MLDA/OpenABC</a>（BSD-3-Clause）。本專題未使用其程式碼，僅參考操作代碼對應。</li>
+      <li>Berkeley Logic Synthesis and Verification Group. ABC: A System for Sequential Synthesis and Verification. <a href="https://people.eecs.berkeley.edu/~alanmi/abc/">people.eecs.berkeley.edu/~alanmi/abc</a></li>
+      <li>課程提供的資料工具（dataset_tools/）與 OpenABC-D 子集。</li>
+    </ol>
+    <footer><p>本頁所有圖表與數字皆由本組程式依 OpenABC-D 資料產生（build_site.py 自 results/ 讀取），AIG 圖取自 ss_pcm 的初始圖。</p></footer>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const D = {"cone":{"design":"ss_pcm","root":587,"nodes":[{"id":90,"t":0,"l":0,"x":0.045454545454545456},{"id":91,"t":0,"l":0,"x":0.13636363636363635},{"id":92,"t":0,"l":0,"x":0.22727272727272727},{"id":93,"t":0,"l":0,"x":0.3181818181818182},{"id":94,"t":0,"l":0,"x":0.4090909090909091},{"id":95,"t":0,"l":0,"x":0.5},{"id":96,"t":0,"l":0,"x":0.5909090909090909},{"id":97,"t":0,"l":0,"x":0.6818181818181818},{"id":99,"t":0,"l":0,"x":0.7727272727272727},{"id":100,"t":0,"l":0,"x":0.8636363636363636},{"id":101,"t":0,"l":0,"x":0.9545454545454546},{"id":566,"t":2,"l":1,"x":0.0625},{"id":567,"t":2,"l":1,"x":0.1875},{"id":570,"t":2,"l":1,"x":0.3125},{"id":571,"t":2,"l":1,"x":0.4375},{"id":576,"t":2,"l":1,"x":0.5625},{"id":577,"t":2,"l":1,"x":0.6875},{"id":580,"t":2,"l":1,"x":0.8125},{"id":581,"t":2,"l":1,"x":0.9375},{"id":568,"t":2,"l":2,"x":0.125},{"id":572,"t":2,"l":2,"x":0.375},{"id":578,"t":2,"l":2,"x":0.625},{"id":582,"t":2,"l":2,"x":0.875},{"id":569,"t":2,"l":3,"x":0.125},{"id":573,"t":2,"l":3,"x":0.375},{"id":579,"t":2,"l":3,"x":0.625},{"id":583,"t":2,"l":3,"x":0.875},{"id":574,"t":2,"l":4,"x":0.25},{"id":584,"t":2,"l":4,"x":0.75},{"id":575,"t":2,"l":5,"x":0.25},{"id":585,"t":2,"l":5,"x":0.75},{"id":586,"t":2,"l":6,"x":0.5},{"id":587,"t":1,"l":7,"x":0.5}],"edges":[{"s":566,"d":568,"inv":1},{"s":567,"d":568,"inv":1},{"s":568,"d":569,"inv":1},{"s":569,"d":574,"inv":1},{"s":570,"d":572,"inv":1},{"s":571,"d":572,"inv":1},{"s":572,"d":573,"inv":1},{"s":573,"d":574,"inv":1},{"s":574,"d":575,"inv":1},{"s":575,"d":586,"inv":1},{"s":576,"d":578,"inv":1},{"s":577,"d":578,"inv":1},{"s":578,"d":579,"inv":1},{"s":579,"d":584,"inv":1},{"s":580,"d":582,"inv":1},{"s":581,"d":582,"inv":1},{"s":582,"d":583,"inv":1},{"s":583,"d":584,"inv":1},{"s":584,"d":585,"inv":1},{"s":585,"d":586,"inv":1},{"s":586,"d":587,"inv":1},{"s":90,"d":566,"inv":0},{"s":91,"d":567,"inv":0},{"s":92,"d":570,"inv":0},{"s":93,"d":571,"inv":0},{"s":94,"d":576,"inv":0},{"s":95,"d":577,"inv":0},{"s":96,"d":580,"inv":0},{"s":97,"d":581,"inv":0},{"s":99,"d":566,"inv":1},{"s":99,"d":567,"inv":0},{"s":99,"d":570,"inv":1},{"s":99,"d":571,"inv":0},{"s":99,"d":576,"inv":1},{"s":99,"d":577,"inv":0},{"s":99,"d":580,"inv":1},{"s":99,"d":581,"inv":0},{"s":100,"d":569,"inv":1},{"s":100,"d":573,"inv":0},{"s":100,"d":579,"inv":1},{"s":100,"d":583,"inv":0},{"s":101,"d":575,"inv":1},{"s":101,"d":585,"inv":0}],"depth":7},"circuits":[{"name":"ss_pcm","and":403,"depth":7,"stdpo":1.82,"fanout":53,"best":2.0,"predpath":12.2,"global":0.0,"knn":0.0,"kernel":0.0,"oracle":0.0,"global_budgets":[0.0,0.0,0.0,0.0],"knn_budgets":[0.0,0.0,0.0,0.0],"kernel_budgets":[0.0,0.0,0.0,0.0],"group_knn":{"size":[0.0,0.0,0.0,0.0],"path":[0.0,0.0,0.0,0.0],"degree":[0.0,0.0,0.0,0.0],"inversion":[0.0,0.0,0.0,0.0],"subgraph":[0.0,0.0,0.0,0.0],"all":[0.0,0.0,0.0,0.0]},"nn":["usb_phy","sasc","simple_spi"],"kc":"c=inf"},{"name":"usb_phy","and":487,"depth":9,"stdpo":1.7,"fanout":51,"best":14.2,"predpath":9.5,"global":0.121,"knn":0.218,"kernel":0.83,"oracle":0.121,"global_budgets":[0.121,0.121,0.012,0.001],"knn_budgets":[0.218,0.004,0.004,0.004],"kernel_budgets":[0.83,0.121,0.121,0.012],"group_knn":{"size":[0.51,0.365,0.218,0.004],"path":[0.365,0.365,0.0,0.0],"degree":[0.121,0.051,0.051,0.004],"inversion":[0.218,0.004,0.004,0.004],"subgraph":[0.121,0.121,0.121,0.121],"all":[0.218,0.004,0.004,0.004]},"nn":["ss_pcm","i2c","simple_spi"],"kc":"c=1.0"},{"name":"sasc","and":613,"depth":8,"stdpo":2.04,"fanout":40,"best":4.9,"predpath":14.4,"global":0.029,"knn":0.175,"kernel":0.029,"oracle":0.281,"global_budgets":[0.029,0.029,0.029,0.009],"knn_budgets":[0.175,0.009,0.009,0.009],"kernel_budgets":[0.029,0.029,0.029,0.009],"group_knn":{"size":[0.451,0.029,0.009,0.009],"path":[0.751,0.175,0.103,0.029],"degree":[0.451,0.103,0.029,0.029],"inversion":[0.009,0.009,0.009,0.009],"subgraph":[0.583,0.009,0.009,0.009],"all":[0.175,0.009,0.009,0.009]},"nn":["simple_spi","ss_pcm","i2c"],"kc":"c=2.0"},{"name":"simple_spi","and":930,"depth":11,"stdpo":2.05,"fanout":40,"best":15.6,"predpath":12.2,"global":0.033,"knn":0.551,"kernel":0.033,"oracle":0.049,"global_budgets":[0.033,0.033,0.012,0.012],"knn_budgets":[0.551,0.021,0.021,0.021],"kernel_budgets":[0.033,0.033,0.012,0.012],"group_knn":{"size":[0.033,0.033,0.033,0.033],"path":[0.087,0.021,0.021,0.001],"degree":[0.69,0.087,0.012,0.012],"inversion":[0.021,0.021,0.021,0.021],"subgraph":[0.012,0.012,0.012,0.012],"all":[0.551,0.021,0.021,0.021]},"nn":["sasc","i2c","ss_pcm"],"kc":"c=2.0"},{"name":"i2c","and":1169,"depth":14,"stdpo":3.33,"fanout":80,"best":24.5,"predpath":15.0,"global":0.187,"knn":0.079,"kernel":0.187,"oracle":0.028,"global_budgets":[0.187,0.001,0.001,0.001],"knn_budgets":[0.079,0.039,0.039,0.028],"kernel_budgets":[0.187,0.001,0.001,0.001],"group_knn":{"size":[0.039,0.039,0.039,0.039],"path":[0.314,0.039,0.039,0.012],"degree":[0.706,0.164,0.019,0.019],"inversion":[0.039,0.028,0.028,0.028],"subgraph":[0.314,0.079,0.039,0.039],"all":[0.079,0.039,0.039,0.028]},"nn":["simple_spi","usb_phy","ss_pcm"],"kc":"c=inf"},{"name":"spi","and":4219,"depth":34,"stdpo":13.77,"fanout":256,"best":30.0,"predpath":22.1,"global":0.517,"knn":0.628,"kernel":0.748,"oracle":0.063,"global_budgets":[0.517,0.325,0.004,0.004],"knn_budgets":[0.628,0.105,0.005,0.004],"kernel_budgets":[0.748,0.325,0.063,0.004],"group_knn":{"size":[0.46,0.07,0.002,0.002],"path":[0.325,0.063,0.063,0.008],"degree":[0.748,0.008,0.004,0.004],"inversion":[0.121,0.008,0.008,0.008],"subgraph":[0.628,0.517,0.334,0.203],"all":[0.628,0.105,0.005,0.004]},"nn":["tv80","dynamic_node","tinyRocket"],"kc":"c=0.5"},{"name":"fir","and":4558,"depth":46,"stdpo":10.39,"fanout":47,"best":14.4,"predpath":22.0,"global":0.121,"knn":0.045,"kernel":0.121,"oracle":0.016,"global_budgets":[0.121,0.045,0.045,0.018],"knn_budgets":[0.045,0.045,0.045,0.018],"kernel_budgets":[0.121,0.045,0.045,0.018],"group_knn":{"size":[0.189,0.056,0.018,0.005],"path":[0.245,0.018,0.018,0.018],"degree":[0.056,0.038,0.029,0.013],"inversion":[0.056,0.005,0.005,0.005],"subgraph":[0.161,0.003,0.003,0.003],"all":[0.045,0.045,0.045,0.018]},"nn":["iir","tv80","wb_dma"],"kc":"c=inf"},{"name":"des3_area","and":4971,"depth":29,"stdpo":10.0,"fanout":128,"best":7.9,"predpath":22.1,"global":0.119,"knn":0.051,"kernel":0.119,"oracle":0.009,"global_budgets":[0.119,0.051,0.019,0.019],"knn_budgets":[0.051,0.014,0.014,0.014],"kernel_budgets":[0.119,0.051,0.019,0.019],"group_knn":{"size":[0.165,0.019,0.019,0.009],"path":[0.28,0.165,0.165,0.051],"degree":[0.823,0.349,0.096,0.051],"inversion":[0.014,0.014,0.014,0.014],"subgraph":[0.119,0.019,0.019,0.019],"all":[0.051,0.014,0.014,0.014]},"nn":["mem_ctrl","wb_dma","tv80"],"kc":"c=inf"},{"name":"wb_dma","and":4587,"depth":28,"stdpo":8.05,"fanout":204,"best":26.3,"predpath":17.6,"global":0.035,"knn":0.003,"kernel":0.035,"oracle":0.142,"global_budgets":[0.035,0.003,0.003,0.003],"knn_budgets":[0.003,0.003,0.003,0.003],"kernel_budgets":[0.035,0.003,0.003,0.003],"group_knn":{"size":[0.183,0.183,0.183,0.084],"path":[0.416,0.043,0.019,0.005],"degree":[0.458,0.019,0.019,0.019],"inversion":[0.013,0.003,0.003,0.001],"subgraph":[0.084,0.047,0.047,0.028],"all":[0.003,0.003,0.003,0.003]},"nn":["pci","mem_ctrl","des3_area"],"kc":"c=2.0"},{"name":"iir","and":6978,"depth":72,"stdpo":14.17,"fanout":47,"best":26.3,"predpath":17.6,"global":0.275,"knn":0.01,"kernel":0.275,"oracle":0.001,"global_budgets":[0.275,0.062,0.018,0.01],"knn_budgets":[0.01,0.01,0.01,0.004],"kernel_budgets":[0.275,0.018,0.018,0.007],"group_knn":{"size":[0.123,0.01,0.01,0.007],"path":[0.01,0.01,0.01,0.004],"degree":[0.052,0.018,0.01,0.01],"inversion":[0.052,0.007,0.005,0.005],"subgraph":[0.175,0.015,0.015,0.012],"all":[0.01,0.01,0.01,0.004]},"nn":["fir","tv80","tinyRocket"],"kc":"c=1.0"},{"name":"tv80","and":11328,"depth":53,"stdpo":13.08,"fanout":389,"best":22.5,"predpath":31.5,"global":0.338,"knn":0.013,"kernel":0.338,"oracle":0.117,"global_budgets":[0.338,0.031,0.031,0.013],"knn_budgets":[0.013,0.01,0.01,0.009],"kernel_budgets":[0.338,0.031,0.031,0.015],"group_knn":{"size":[0.199,0.06,0.012,0.01],"path":[0.091,0.091,0.042,0.015],"degree":[0.06,0.015,0.015,0.001],"inversion":[0.059,0.013,0.013,0.013],"subgraph":[0.33,0.145,0.047,0.047],"all":[0.013,0.01,0.01,0.009]},"nn":["mem_ctrl","aes_secworks","wb_dma"],"kc":"c=1.0"},{"name":"ac97_ctrl","and":11464,"depth":10,"stdpo":2.06,"fanout":348,"best":4.8,"predpath":6.6,"global":0.307,"knn":0.307,"kernel":0.307,"oracle":0.026,"global_budgets":[0.307,0.307,0.021,0.021],"knn_budgets":[0.307,0.074,0.074,0.055],"kernel_budgets":[0.307,0.307,0.021,0.021],"group_knn":{"size":[0.307,0.074,0.074,0.055],"path":[0.655,0.25,0.021,0.021],"degree":[0.307,0.074,0.074,0.055],"inversion":[0.021,0.021,0.021,0.007],"subgraph":[0.617,0.039,0.015,0.015],"all":[0.307,0.074,0.074,0.055]},"nn":["dynamic_node","pci","wb_dma"],"kc":"c=inf"},{"name":"sha256","and":15816,"depth":75,"stdpo":13.24,"fanout":1233,"best":16.7,"predpath":15.7,"global":0.068,"knn":0.097,"kernel":0.068,"oracle":0.128,"global_budgets":[0.068,0.068,0.011,0.011],"knn_budgets":[0.097,0.097,0.001,0.001],"kernel_budgets":[0.068,0.068,0.011,0.011],"group_knn":{"size":[0.153,0.057,0.011,0.011],"path":[0.17,0.128,0.128,0.005],"degree":[0.011,0.011,0.011,0.011],"inversion":[0.575,0.042,0.042,0.042],"subgraph":[0.045,0.04,0.015,0.015],"all":[0.097,0.097,0.001,0.001]},"nn":["tv80","dynamic_node","wb_dma"],"kc":"c=inf"},{"name":"mem_ctrl","and":18092,"depth":35,"stdpo":10.54,"fanout":283,"best":51.6,"predpath":15.5,"global":0.087,"knn":0.099,"kernel":0.087,"oracle":0.012,"global_budgets":[0.087,0.012,0.011,0.011],"knn_budgets":[0.099,0.017,0.017,0.017],"kernel_budgets":[0.087,0.012,0.011,0.011],"group_knn":{"size":[0.116,0.043,0.015,0.015],"path":[0.223,0.09,0.011,0.011],"degree":[0.503,0.015,0.015,0.001],"inversion":[0.041,0.012,0.008,0.008],"subgraph":[0.397,0.193,0.193,0.193],"all":[0.099,0.017,0.017,0.017]},"nn":["tv80","des3_area","wb_conmax"],"kc":"c=inf"},{"name":"dynamic_node","and":18094,"depth":32,"stdpo":4.42,"fanout":1028,"best":5.0,"predpath":7.6,"global":0.113,"knn":0.017,"kernel":0.113,"oracle":0.246,"global_budgets":[0.113,0.003,0.001,0.0],"knn_budgets":[0.017,0.017,0.017,0.017],"kernel_budgets":[0.113,0.003,0.001,0.0],"group_knn":{"size":[0.46,0.029,0.017,0.001],"path":[0.898,0.035,0.035,0.0],"degree":[0.091,0.003,0.003,0.001],"inversion":[0.424,0.091,0.067,0.003],"subgraph":[0.091,0.009,0.0,0.0],"all":[0.017,0.017,0.017,0.017]},"nn":["pci","ac97_ctrl","picosoc"],"kc":"c=1.0"},{"name":"pci","and":19547,"depth":28,"stdpo":5.33,"fanout":593,"best":9.5,"predpath":10.6,"global":0.004,"knn":0.078,"kernel":0.004,"oracle":0.013,"global_budgets":[0.004,0.004,0.004,0.001],"knn_budgets":[0.078,0.025,0.025,0.001],"kernel_budgets":[0.004,0.004,0.004,0.001],"group_knn":{"size":[0.064,0.064,0.013,0.001],"path":[0.219,0.007,0.004,0.004],"degree":[0.345,0.096,0.0,0.0],"inversion":[0.307,0.004,0.004,0.0],"subgraph":[0.361,0.096,0.041,0.007],"all":[0.078,0.025,0.025,0.001]},"nn":["dynamic_node","ac97_ctrl","tinyRocket"],"kc":"c=inf"},{"name":"aes","and":28925,"depth":26,"stdpo":8.09,"fanout":529,"best":20.8,"predpath":24.0,"global":0.154,"knn":0.527,"kernel":0.154,"oracle":0.015,"global_budgets":[0.154,0.07,0.015,0.015],"knn_budgets":[0.527,0.046,0.046,0.046],"kernel_budgets":[0.154,0.07,0.015,0.015],"group_knn":{"size":[0.369,0.158,0.07,0.013],"path":[0.366,0.193,0.193,0.193],"degree":[0.158,0.007,0.002,0.002],"inversion":[0.635,0.225,0.225,0.179],"subgraph":[0.057,0.004,0.004,0.004],"all":[0.527,0.046,0.046,0.046]},"nn":["aes_xcrypt","wb_conmax","mem_ctrl"],"kc":"c=1.0"},{"name":"fpu","and":29623,"depth":818,"stdpo":282.69,"fanout":180,"best":20.5,"predpath":27.5,"global":0.365,"knn":0.014,"kernel":0.365,"oracle":0.014,"global_budgets":[0.365,0.001,0.001,0.001],"knn_budgets":[0.014,0.003,0.001,0.001],"kernel_budgets":[0.365,0.001,0.001,0.001],"group_knn":{"size":[0.099,0.077,0.001,0.001],"path":[0.047,0.002,0.001,0.001],"degree":[0.466,0.001,0.001,0.001],"inversion":[0.369,0.034,0.023,0.001],"subgraph":[0.028,0.028,0.028,0.028],"all":[0.014,0.003,0.001,0.001]},"nn":["tinyRocket","iir","tv80"],"kc":"c=inf"},{"name":"aes_secworks","and":40778,"depth":41,"stdpo":11.15,"fanout":3845,"best":25.8,"predpath":23.9,"global":0.021,"knn":0.133,"kernel":0.021,"oracle":0.009,"global_budgets":[0.021,0.009,0.009,0.008],"knn_budgets":[0.133,0.071,0.071,0.035],"kernel_budgets":[0.021,0.009,0.009,0.008],"group_knn":{"size":[0.204,0.204,0.127,0.005],"path":[0.133,0.047,0.045,0.041],"degree":[0.375,0.13,0.021,0.01],"inversion":[0.13,0.13,0.021,0.021],"subgraph":[0.003,0.001,0.001,0.001],"all":[0.133,0.071,0.071,0.035]},"nn":["tinyRocket","picosoc","tv80"],"kc":"c=inf"},{"name":"aes_xcrypt","and":45840,"depth":42,"stdpo":11.62,"fanout":2872,"best":9.1,"predpath":14.6,"global":0.091,"knn":0.513,"kernel":0.091,"oracle":0.133,"global_budgets":[0.091,0.091,0.063,0.013],"knn_budgets":[0.513,0.077,0.077,0.077],"kernel_budgets":[0.091,0.091,0.063,0.013],"group_knn":{"size":[0.741,0.133,0.09,0.033],"path":[0.26,0.237,0.052,0.052],"degree":[0.245,0.115,0.09,0.019],"inversion":[0.647,0.113,0.113,0.03],"subgraph":[0.111,0.111,0.063,0.063],"all":[0.513,0.077,0.077,0.077]},"nn":["aes","aes_secworks","mem_ctrl"],"kc":"c=inf"},{"name":"wb_conmax","and":47840,"depth":23,"stdpo":4.25,"fanout":142,"best":8.6,"predpath":14.4,"global":0.438,"knn":0.597,"kernel":0.783,"oracle":0.509,"global_budgets":[0.438,0.134,0.133,0.023],"knn_budgets":[0.597,0.025,0.025,0.025],"kernel_budgets":[0.783,0.134,0.134,0.134],"group_knn":{"size":[0.596,0.202,0.166,0.135],"path":[0.466,0.463,0.023,0.017],"degree":[0.252,0.074,0.074,0.074],"inversion":[0.063,0.063,0.014,0.014],"subgraph":[0.014,0.014,0.014,0.014],"all":[0.597,0.025,0.025,0.025]},"nn":["mem_ctrl","aes_xcrypt","tv80"],"kc":"c=0.5"},{"name":"tinyRocket","and":52315,"depth":79,"stdpo":21.25,"fanout":1404,"best":22.0,"predpath":22.4,"global":0.049,"knn":0.206,"kernel":0.049,"oracle":0.078,"global_budgets":[0.049,0.005,0.0,0.0],"knn_budgets":[0.206,0.009,0.001,0.001],"kernel_budgets":[0.049,0.005,0.0,0.0],"group_knn":{"size":[0.072,0.003,0.003,0.003],"path":[0.015,0.005,0.003,0.001],"degree":[0.078,0.015,0.005,0.005],"inversion":[0.007,0.007,0.007,0.005],"subgraph":[0.0,0.0,0.0,0.0],"all":[0.206,0.009,0.001,0.001]},"nn":["bp_be","aes_secworks","pci"],"kc":"c=inf"},{"name":"ethernet","and":67164,"depth":33,"stdpo":2.43,"fanout":8192,"best":3.4,"predpath":-1.3,"global":0.061,"knn":0.039,"kernel":0.061,"oracle":0.082,"global_budgets":[0.061,0.011,0.007,0.007],"knn_budgets":[0.039,0.005,0.005,0.005],"kernel_budgets":[0.061,0.011,0.007,0.007],"group_knn":{"size":[0.005,0.005,0.005,0.001],"path":[0.008,0.007,0.005,0.005],"degree":[0.039,0.039,0.005,0.005],"inversion":[0.061,0.039,0.007,0.001],"subgraph":[0.349,0.007,0.007,0.007],"all":[0.039,0.005,0.005,0.005]},"nn":["vga_lcd","picosoc","dynamic_node"],"kc":"c=inf"},{"name":"bp_be","and":82514,"depth":85,"stdpo":19.17,"fanout":1096,"best":5.4,"predpath":18.2,"global":0.023,"knn":0.002,"kernel":0.023,"oracle":0.181,"global_budgets":[0.023,0.023,0.01,0.002],"knn_budgets":[0.002,0.002,0.002,0.002],"kernel_budgets":[0.023,0.023,0.01,0.002],"group_knn":{"size":[0.07,0.012,0.012,0.012],"path":[0.149,0.028,0.003,0.003],"degree":[0.217,0.047,0.047,0.047],"inversion":[0.113,0.036,0.036,0.003],"subgraph":[0.593,0.07,0.01,0.01],"all":[0.002,0.002,0.002,0.002]},"nn":["tinyRocket","pci","dynamic_node"],"kc":"c=inf"},{"name":"picosoc","and":82945,"depth":42,"stdpo":4.07,"fanout":8204,"best":7.8,"predpath":7.2,"global":0.04,"knn":0.419,"kernel":0.04,"oracle":0.033,"global_budgets":[0.04,0.0,0.0,0.0],"knn_budgets":[0.419,0.14,0.019,0.015],"kernel_budgets":[0.04,0.0,0.0,0.0],"group_knn":{"size":[0.419,0.025,0.019,0.001],"path":[0.37,0.323,0.034,0.023],"degree":[0.419,0.14,0.019,0.015],"inversion":[0.419,0.14,0.034,0.019],"subgraph":[0.329,0.034,0.034,0.003],"all":[0.419,0.14,0.019,0.015]},"nn":["ethernet","vga_lcd","aes_secworks"],"kc":"c=2.0"},{"name":"jpeg","and":114771,"depth":39,"stdpo":10.4,"fanout":8985,"best":10.9,"predpath":18.3,"global":0.137,"knn":0.047,"kernel":0.137,"oracle":0.077,"global_budgets":[0.137,0.056,0.047,0.005],"knn_budgets":[0.047,0.047,0.047,0.017],"kernel_budgets":[0.137,0.056,0.047,0.005],"group_knn":{"size":[0.177,0.005,0.005,0.005],"path":[0.282,0.282,0.137,0.031],"degree":[0.237,0.124,0.119,0.003],"inversion":[0.444,0.056,0.001,0.001],"subgraph":[0.017,0.017,0.017,0.005],"all":[0.047,0.047,0.047,0.017]},"nn":["aes_secworks","picosoc","tinyRocket"],"kc":"c=1.0"},{"name":"vga_lcd","and":105334,"depth":22,"stdpo":2.31,"fanout":12288,"best":1.7,"predpath":3.8,"global":0.055,"knn":0.457,"kernel":0.055,"oracle":0.017,"global_budgets":[0.055,0.055,0.003,0.003],"knn_budgets":[0.457,0.003,0.003,0.003],"kernel_budgets":[0.055,0.055,0.003,0.003],"group_knn":{"size":[0.025,0.025,0.003,0.003],"path":[0.265,0.003,0.003,0.003],"degree":[0.545,0.009,0.009,0.003],"inversion":[0.457,0.055,0.055,0.003],"subgraph":[0.003,0.003,0.003,0.003],"all":[0.457,0.003,0.003,0.003]},"nn":["ethernet","picosoc","dynamic_node"],"kc":"c=inf"}],"rq1":[{"m":"mean","rho":null,"p":null,"mae":9.17,"s2":null},{"m":"ridge[size]","rho":0.48,"p":0.007,"mae":7.8,"s2":0.68},{"m":"ridge[path]","rho":0.65,"p":0.001,"mae":6.93,"s2":0.77},{"m":"ridge[degree]","rho":0.07,"p":0.148,"mae":9.38,"s2":0.7},{"m":"ridge[inversion]","rho":-0.86,"p":0.471,"mae":9.39,"s2":0.37},{"m":"ridge[subgraph]","rho":-0.85,"p":0.299,"mae":10.33,"s2":0.73},{"m":"ridge[all]","rho":0.48,"p":0.011,"mae":8.46,"s2":0.72}],"rq1tests":{"path_mean":{"w":19,"l":8,"p":0.039},"path_size":{"w":13,"l":14,"p":0.562}},"rq2":[{"m":"random","p1":0.481,"p5":0.153,"p10":0.082,"s2":0.501,"w":"1／0／26","pv":0.0},{"m":"global","p1":0.14,"p5":0.057,"p10":0.019,"s2":0.207,"w":null,"pv":null},{"m":"knn[size]","p1":0.231,"p5":0.073,"p10":0.044,"s2":0.442,"w":"7／3／17","pv":0.037},{"m":"knn[path]","p1":0.274,"p5":0.114,"p10":0.044,"s2":0.232,"w":"6／1／20","pv":0.013},{"m":"knn[degree]","p1":0.313,"p5":0.065,"p10":0.029,"s2":0.28,"w":"7／3／17","pv":0.007},{"m":"knn[inversion]","p1":0.197,"p5":0.044,"p10":0.029,"s2":0.206,"w":"13／2／12","pv":0.464},{"m":"knn[subgraph]","p1":0.205,"p5":0.06,"p10":0.04,"s2":0.155,"w":"12／3／12","pv":0.4},{"m":"knn[all]","p1":0.197,"p5":0.034,"p10":0.022,"s2":0.244,"w":"11／2／14","pv":0.199},{"m":"gate[path]","p1":0.183,"p5":0.036,"p10":0.022,"s2":0.244,"w":"10／4／13","pv":0.29},{"m":"kernel[size]","p1":0.224,"p5":0.048,"p10":0.027,"s2":0.187,"w":"0／22／5","pv":0.108},{"m":"kernel[path]","p1":0.133,"p5":0.071,"p10":0.037,"s2":0.143,"w":"2／23／2","pv":0.959},{"m":"kernel[degree]","p1":0.167,"p5":0.057,"p10":0.023,"s2":0.19,"w":"0／26／1","pv":0.715},{"m":"kernel[inversion]","p1":0.184,"p5":0.062,"p10":0.02,"s2":0.337,"w":"0／25／2","pv":0.48},{"m":"kernel[subgraph]","p1":0.167,"p5":0.062,"p10":0.027,"s2":0.185,"w":"5／16／6","pv":0.693},{"m":"kernel[all]","p1":0.188,"p5":0.056,"p10":0.025,"s2":0.293,"w":"0／24／3","pv":0.305},{"m":"oracle-knn","p1":0.089,"p5":0.018,"p10":0.011,"s2":0.16,"w":"14／2／11","pv":0.22}],"mantel":[{"g":"size","rho":-0.117,"p":0.067},{"g":"path","rho":-0.029,"p":0.357},{"g":"degree","rho":-0.007,"p":0.458},{"g":"inversion","rho":-0.24,"p":0.011},{"g":"subgraph","rho":-0.055,"p":0.268},{"g":"all","rho":-0.118,"p":0.1}]};
+const NAME = {"mean":"猜平均值","ridge[size]":"規模","ridge[path]":"路徑","ridge[degree]":"度數","ridge[inversion]":"反相","ridge[subgraph]":"子圖","ridge[all]":"全部特徵",
+  "random":"隨機","global":"全域平均（基準）","oracle-knn":"作弊上限","size":"規模","path":"路徑","degree":"度數","inversion":"反相","subgraph":"子圖","all":"全部特徵"};
+const nm = m => NAME[m] || m.replace(/^knn\[(.+)\]$/, (_, g) => "kNN·" + NAME[g]).replace(/^kernel\[(.+)\]$/, (_, g) => "混合·" + NAME[g]);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = id => document.getElementById(id);
+
+function bars(el, rows, max, fmt) {
+  el.innerHTML = rows.map(r => `<div class="bar${r.hl ? " hl" : ""}"><span>${esc(r.label)}</span><div class="t"><div class="f" style="width:${Math.max(0, Math.min(100, 100 * Math.abs(r.v) / max))}%"></div></div><span class="n">${esc(fmt(r))}</span></div>`).join("");
+}
+
+// hero figures
+const rq1 = Object.fromEntries(D.rq1.map(r => [r.m, r]));
+const rq2 = Object.fromEntries(D.rq2.map(r => [r.m, r]));
+$("k1").textContent = "ρ = " + rq1["ridge[path]"].rho.toFixed(2);
+$("k2").textContent = rq2["knn[all]"].p1.toFixed(2) + " vs " + rq2["global"].p1.toFixed(2);
+
+// AIG cone drawing
+const C = D.cone, svg = $("cone"), NS = "http://www.w3.org/2000/svg";
+$("conecap").textContent = `${C.design} 某個輸出的扇入錐：${C.nodes.length} 個頂點、${C.edges.length} 條邊、深度 ${C.depth}。輸入在下、輸出在上；粉紅虛線是反相邊（NOT）。本組依 OpenABC-D 初始圖繪製。`;
+function drawCone() {
+  const w = svg.clientWidth, h = svg.clientHeight, pad = 26, top = 30, bot = 34;
+  const at = {};
+  for (const n of C.nodes) at[n.id] = [pad + n.x * (w - 2 * pad), h - bot - (n.l / C.depth) * (h - top - bot)];
+  let s = "";
+  for (const e of C.edges) {
+    const [x1, y1] = at[e.s], [x2, y2] = at[e.d];
+    s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${e.inv ? "var(--pink)" : "var(--sky)"}" stroke-width="${e.inv ? 1.6 : 1.2}" stroke-opacity="${e.inv ? .9 : .55}" ${e.inv ? 'stroke-dasharray="5 4"' : ""}/>`;
+  }
+  const r = Math.max(5, Math.min(9, w / 80));
+  for (const n of C.nodes) {
+    const [x, y] = at[n.id], fill = n.t === 0 ? "var(--sky)" : n.t === 1 ? "var(--pink)" : "#fff";
+    s += `<circle cx="${x}" cy="${y}" r="${n.t === 1 ? r + 3 : r}" fill="${fill}" stroke="#0a2540" stroke-width="2"/>`;
+  }
+  const po = C.nodes.find(n => n.t === 1), pi = C.nodes.filter(n => n.t === 0)[0];
+  const and = C.nodes.filter(n => n.t === 2 && n.l === Math.round(C.depth / 2))[0];
+  const lab = (n, t, dx, anchor) => { const [x, y] = at[n.id]; return `<text x="${x + dx}" y="${y + 5}" fill="#fff" font-size="15" text-anchor="${anchor}">${t}</text>`; };
+  s += lab(po, "輸出 PO", 16, "start") + lab(and, "AND 閘", 14, "start");
+  const [px, py] = at[pi.id];
+  s += `<text x="${px}" y="${py + 26}" fill="var(--sky)" font-size="15">輸入 PI</text>`;
+  const ie = C.edges.find(e => e.inv && at[e.d][1] < h * .5);
+  if (ie) { const [x1, y1] = at[ie.s], [x2, y2] = at[ie.d]; s += `<text x="${(x1 + x2) / 2 - 12}" y="${(y1 + y2) / 2}" fill="var(--pink)" font-size="15" text-anchor="end">反相邊</text>`; }
+  svg.innerHTML = s;
+}
+const coneObs = new ResizeObserver(drawCone);
+coneObs.observe(svg);
+
+// data bars
+const byBest = [...D.circuits].sort((a, b) => b.best - a.best);
+bars($("databars"), byBest.map(c => ({label: c.name, v: c.best, hl: c.name === "mem_ctrl" || c.name === "vga_lcd"})), 55, r => r.v.toFixed(1) + "%");
+
+// RQ1
+$("r1title").textContent = `結果一：路徑結構能預測最佳化潛力（ρ = ${rq1["ridge[path]"].rho.toFixed(2)}，p = ${rq1["ridge[path]"].p.toFixed(3)}）`;
+const rhoRows = ["ridge[size]", "ridge[path]", "ridge[degree]", "ridge[all]"].map(m => ({label: nm(m), v: rq1[m].rho, p: rq1[m].p, hl: m === "ridge[path]"}));
+bars($("rq1rho"), rhoRows, 1, r => `${r.v.toFixed(2)}（p=${r.p.toFixed(3)}）`);
+bars($("rq1mae"), D.rq1.map(r => ({label: nm(r.m), v: r.mae, hl: r.m === "ridge[path]"})), 11, r => r.v.toFixed(2));
+const T = D.rq1tests;
+$("rq1note").innerHTML = `路徑特徵的誤差<strong>顯著小於猜平均值</strong>（${T.path_mean.w} 勝 ${T.path_mean.l} 輸，Wilcoxon p = ${T.path_mean.p}），但與規模特徵的逐電路差異<strong>不顯著</strong>（${T.path_size.w} 勝 ${T.path_size.l} 輸，p = ${T.path_size.p}）。課程 set2 切分上路徑特徵同樣最好（ρ = ${rq1["ridge[path]"].s2}）。`;
+
+// RQ2
+const show = ["random", "global", "knn[size]", "knn[path]", "knn[inversion]", "knn[all]", "kernel[path]", "kernel[all]", "oracle-knn"];
+bars($("rq2bars"), show.map(m => ({label: nm(m), v: rq2[m].p1, w: rq2[m].w, hl: m === "global"})), .5, r => r.v.toFixed(3));
+bars($("mantel"), D.mantel.map(r => ({label: nm(r.g), v: r.rho, p: r.p, hl: r.p < .05})), .3, r => `${r.v.toFixed(2)}（p=${r.p.toFixed(3)}）`);
+
+const dmax = .7;
+$("dumb").innerHTML = [...D.circuits].sort((a, b) => (a.knn - a.global) - (b.knn - b.global)).map(c => {
+  const g = 100 * c.global / dmax, k = 100 * c.knn / dmax, lo = Math.min(g, k), better = c.knn < c.global;
+  return `<div class="drow"><span>${esc(c.name)}</span><div class="track"><i style="left:${lo}%;width:${Math.abs(k - g)}%;background:${better ? "var(--sky)" : "var(--pink)"}"></i><b class="g" style="left:${g}%"></b><b class="k" style="left:${k}%"></b></div></div>`;
+}).join("");
+
+// demo
+const pick = $("pick");
+pick.innerHTML = D.circuits.map(c => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join("");
+pick.value = "fpu";
+const pct = v => (100 * v).toFixed(1) + "%";
+function demo() {
+  const c = D.circuits.find(x => x.name === pick.value);
+  $("dfeat").innerHTML = [["AND 閘數", c.and.toLocaleString()], ["最長路徑（深度）", c.depth], ["輸出層數標準差", c.stdpo], ["最大扇出", c.fanout.toLocaleString()],
+    ["最好的流程減少", c.best + "%"], ["路徑特徵預測", c.predpath + "%"]].map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
+  const verdict = c.knn < c.global ? "圖相似度<em>有幫助</em>" : c.knn > c.global ? "圖相似度<em>反而變差</em>" : "兩者結果<em>相同</em>";
+  $("dout").innerHTML = `${verdict}：kNN 推薦的流程有 ${pct(c.knn)} 的流程比它好，全域基準是 ${pct(c.global)}。`;
+  bars($("dbars"), [["全域平均（基準）", c.global], ["kNN·全部特徵", c.knn], ["混合·全部特徵", c.kernel], ["作弊上限", c.oracle]].map(([l, v]) => ({label: l, v, hl: l === "kNN·全部特徵"})), .65, r => pct(r.v));
+  $("dnn").innerHTML = `圖結構最像的電路：<strong>${c.nn.map(esc).join("、")}</strong>。混合方法的巢狀交叉驗證選了 ${esc(c.kc.replace("c=inf", "h = ∞（等於全域平均）").replace(/^c=/, "c = "))}。`;
+}
+pick.addEventListener("change", demo);
+
+async function runExperiment() {
+  const status = $("runStatus");
+  const body = {design: pick.value, group: $("group").value, budget: Number($("budget").value)};
+  const c = D.circuits.find(x => x.name === body.design);
+  if (!c) { status.textContent = "找不到電路"; return; }
+  status.textContent = "瀏覽器端切換完成";
+  const budgetIndex = [1,5,10,20].indexOf(body.budget);
+  const globalValue = c.global_budgets[budgetIndex];
+  const knnValue = c.group_knn[body.group][budgetIndex];
+  const kernelValue = c.kernel_budgets[budgetIndex];
+  $("dfeat").innerHTML = [
+    ["AND 閘數", c.and.toLocaleString()],
+    ["最長路徑", c.depth],
+    ["路徑特徵預測", c.predpath.toFixed(1)+"%"],
+    ["真實最佳減少率", c.best.toFixed(1)+"%"]
+  ].map(([k,v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
+  bars($("dbars"), [
+    {label:"全域平均", v:globalValue, hl:false},
+    {label:"kNN·全部特徵", v:knnValue, hl:true},
+    {label:"圖核混合", v:kernelValue, hl:false}
+  ], .65, r => (100*r.v).toFixed(1)+"%");
+  $("dout").innerHTML = `推薦 <strong>${body.budget}</strong> 組；kNN 有 <em>${(100*knnValue).toFixed(1)}%</em> 的流程比推薦結果更好。`;
+  $("dnn").innerHTML = `圖結構最近：<strong>${c.nn.map(esc).join("、")}</strong>。全域基準：${(100*globalValue).toFixed(1)}%。`;
+}
+$("runExperiment").addEventListener("click", runExperiment);
+demo();
+
+// copy
+$("copy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("code").textContent); $("copy").textContent = "已複製"; }
+  catch (e) { $("copy").textContent = "請手動選取"; }
+  setTimeout(() => { $("copy").textContent = "複製"; }, 1800);
+});
+}
+</script>
+</body>
+</html>
