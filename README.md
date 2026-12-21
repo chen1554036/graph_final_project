@@ -95,7 +95,7 @@ python recommend.py                 # 3. RQ2 推薦實驗（約 75 秒）
 python demo.py fpu                  # 現場示範：圖相似度成功的例子
 python demo.py aes                  # 現場示範：失敗的例子
 
-python build_site.py                # 從 results/ 重新產生展示網頁 site/index.html
+python build_site.py                # 從 results/ 重新產生展示網頁 index.html
 ```
 
 `graph_features.py` 必須最先執行，後面的程式都會讀取它產生的 `results/graph_features.csv`。隨機種子固定為 0，結果可完全重現。
@@ -117,8 +117,7 @@ python visualize_results.py --all                          # 27 個電路比較
 ├── recommend.py             RQ2：流程推薦（kNN、路徑閘門、圖核混合、基準、H1 檢定）
 ├── demo.py                  現場示範
 ├── build_site.py            產生展示網頁（數字全部讀自 results/）
-├── site/index.html          展示網頁（GitHub Pages）
-├── Index_old.html           先前放在根目錄的展示網頁
+├── index.html               展示網頁（GitHub Pages）
 ├── site/template.html       網頁範本
 ├── visualize_aig.py         畫 AIG
 ├── visualize_results.py     畫合成結果分布
