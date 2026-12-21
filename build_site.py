@@ -1,4 +1,4 @@
-"""Build the project web page (index.html) from the experiment outputs.
+"""Build the project web page (site/index.html) from the experiment outputs.
 
 Every number on the page comes from results/ (and the AIG drawing from the dataset),
 so rerunning the experiments and then this script keeps the page in step.
@@ -100,8 +100,8 @@ def main():
     tpl = (ROOT / "site/template.html").read_text(encoding="utf-8")
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     html = tpl.replace("/*DATA*/null", payload)
-    (ROOT / "index.html").write_text(html, encoding="utf-8")
-    print(f"wrote index.html ({len(html) / 1024:.0f} KB)")
+    (ROOT / "site" / "index.html").write_text(html, encoding="utf-8")
+    print(f"wrote site/index.html ({len(html) / 1024:.0f} KB)")
 
 
 if __name__ == "__main__":
