@@ -196,7 +196,7 @@ pre{background:#202825;color:#edf1ed;border-radius:2px}
       </div>
       <div>
         <h3>RQ2 推薦合成流程</h3>
-        <p><strong>kNN</strong>：用圖特徵距離找 3 個最像的訓練電路，推薦它們平均排名最好的流程。<strong>圖核混合</strong>：所有訓練電路依相似度 exp(−d²/2h²) 加權，h → ∞ 即退回全域平均；h 以巢狀交叉驗證選擇。</p>
+        <p><strong>kNN</strong>：用圖特徵距離找 3 個最像的訓練電路，推薦它們平均排名最好的流程。<strong>圖核混合</strong>：所有訓練電路依相似度 exp(−d²/2h²) 加權，h → ∞ 即退回全域平均；倍率 (c) 以巢狀交叉驗證選擇；(h=c\times) 訓練電路間距中位數</p>
         <p><strong>指標</strong>：推薦的流程在該電路 1500 組中，有多少比例比它好（0 = 選到最好）。逐電路與基準做 Wilcoxon 成對檢定。</p>
       </div>
       <div>
@@ -315,7 +315,7 @@ pre{background:#202825;color:#edf1ed;border-radius:2px}
       <thead><tr><th>現象</th><th>可能原因</th><th>證據</th></tr></thead>
       <tbody>
         <tr><td><strong>kNN 平均輸給全域基準</strong></td><td>只平均 3 個鄰居雜訊大；全域平均 26 個電路很穩定</td><td>逐電路比較：互補但失手更多</td></tr>
-        <tr><td><strong>圖核混合退回全域基準</strong></td><td>連在訓練資料內部，圖相似度都無法穩定帶來好處</td><td>「全部特徵」27 次中有 15 次選 h = ∞</td></tr>
+        <tr><td><strong>圖核混合退回全域基準</strong></td><td>連在訓練資料內部，圖相似度都無法穩定帶來好處</td><td>15 次選 (c=∞)（因此 (h=∞)，等於全域平均）</td></tr>
         <tr><td><strong>結構最像，偏好卻不同</strong></td><td>全域統計量抓不到合成操作作用的局部結構</td><td>aes 最像 aes_xcrypt，借它的流程從 0.15 變差到 0.53</td></tr>
         <tr><td><strong>連作弊上限都只小勝</strong></td><td>「借鄰居的整組流程」這條路天花板本來就低</td><td>0.140 → 0.089，Wilcoxon p = 0.22</td></tr>
         <tr><td><strong>全部特徵不如只用路徑</strong></td><td>27 個樣本配 24 個特徵，無關特徵稀釋訊號</td><td>ρ 0.48 對 0.65</td></tr>
@@ -482,7 +482,7 @@ function demo() {
   const verdict = c.knn < c.global ? "圖相似度<em>有幫助</em>" : c.knn > c.global ? "圖相似度<em>反而變差</em>" : "兩者結果<em>相同</em>";
   $("dout").innerHTML = `${verdict}：kNN 推薦的流程有 ${pct(c.knn)} 的流程比它好，全域基準是 ${pct(c.global)}。`;
   bars($("dbars"), [["全域平均（基準）", c.global], ["kNN·全部特徵", c.knn], ["混合·全部特徵", c.kernel], ["作弊上限", c.oracle]].map(([l, v]) => ({label: l, v, hl: l === "kNN·全部特徵"})), .65, r => pct(r.v));
-  $("dnn").innerHTML = `圖結構最像的電路：<strong>${c.nn.map(esc).join("、")}</strong>。混合方法的巢狀交叉驗證選了 ${esc(c.kc.replace("c=inf", "h = ∞（等於全域平均）").replace(/^c=/, "c = "))}。`;
+  $("dnn").innerHTML = `圖結構最像的電路：<strong>${c.nn.map(esc).join("、")}</strong>。混合方法的巢狀交叉驗證選了 ${esc(c.kc.replace("c=inf", "c=∞（等於全域平均）").replace(/^c=/, "c = "))}。`;
 }
 pick.addEventListener("change", demo);
 
